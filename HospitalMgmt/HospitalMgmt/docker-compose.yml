@@ -1,0 +1,97 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: postgres_db
+    env_file: post.env
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - hospital-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  auth-service:
+    build:
+      context: ./auth-service
+    container_name: auth-service
+    env_file: post.env
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - hospital-network
+    restart: unless-stopped
+
+  admin-service:
+    build:
+      context: ./admin-service
+    container_name: admin-service
+    env_file: post.env
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - hospital-network
+    restart: unless-stopped
+
+  doctor-service:
+    build:
+      context: ./doctor-service
+    container_name: doctor-service
+    env_file: post.env
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - hospital-network
+    restart: unless-stopped
+
+  patient-service:
+    build:
+      context: ./patient-service
+    container_name: patient-service
+    env_file: post.env
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - hospital-network
+    restart: unless-stopped
+
+  hospital-frontend:
+    build:
+      context: ./hospital-frontend/hospital-frontend
+    container_name: hospital-frontend
+    environment:
+      - REACT_APP_API_URL=http://auth-service:8080
+    ports:
+      - "80:80"
+    depends_on:
+      - auth-service
+      - admin-service
+      - doctor-service
+      - patient-service
+    networks:
+      - hospital-network
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+
+networks:
+  hospital-network:
+    driver: bridge

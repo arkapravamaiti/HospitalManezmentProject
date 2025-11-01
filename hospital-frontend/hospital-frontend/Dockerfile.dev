@@ -1,0 +1,16 @@
+# Development image with hot-reload for create-react-app
+FROM node:18
+WORKDIR /app
+
+COPY package.json package-lock.json* ./
+RUN npm install
+
+# Copy rest (volume mounts in dev will override)
+COPY . .
+
+ENV CHOKIDAR_USEPOLLING=true
+ENV BROWSER=none
+ENV HOST=0.0.0.0
+
+EXPOSE 3000
+CMD ["npm", "start"]
